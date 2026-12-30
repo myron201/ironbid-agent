@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>铁标 IRONBID Agent · 招标文件解读智能体</title>
+<style>
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+header{background:#14202e;color:#fff;padding:28px 20px}
+header h1{margin:0;font-size:26px;letter-spacing:1px}
+header p{margin:8px 0 0;color:#b9c6d4;font-size:14px}
+main{max-width:980px;margin:20px auto;padding:0 16px 40px}
+.card{background:#fff;border:1px solid #e2e7ee;border-radius:10px;padding:18px;margin-bottom:16px}
+button{background:#14202e;color:#fff;border:0;border-radius:6px;padding:9px 18px;cursor:pointer;font-size:14px}
+button.ghost{background:#fff;color:#14202e;border:1px solid #c6d0dc}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:120px;background:#f0f3f7;border-radius:8px;padding:14px;text-align:center}
+.stat b{display:block;font-size:26px}
+.stat span{font-size:12px;color:#5b6b7c}
+.stat.red b{color:#b3261e}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid #e8edf2;padding:8px;text-align:left;vertical-align:top}
+.lv{white-space:nowrap;font-weight:600}
+.lv.否决级{color:#b3261e}.lv.重要{color:#b26a00}.lv.一般{color:#5b6b7c}
+h2{font-size:17px;margin:4px 0 12px}
+.qa{background:#fff8ec;border:1px solid #f0dfba;border-radius:8px;padding:12px;margin-bottom:8px;font-size:13px}
+small{color:#5b6b7c}
+</style></head><body>
+<header><h1>铁标 IRONBID Agent</h1>
+<p>上传招标文件，自动出响应清单、否决级风险、时间节点与答疑池——每条带出处行号，可回源核查。</p></header>
+<main>
+<div class="card">
+  <input type="file" id="file" accept=".docx,.md,.txt">
+  <button onclick="upload()">开始解读</button>
+  <button class="ghost" onclick="demo()">一键演示（虚构示例文件）</button>
+  <small>支持 docx / md / txt，文件只在本机解析，不上传任何服务器。</small>
+</div>
+<div id="result"></div>
+</main>
+<script>
+let current=null;
+async function upload(){
+  const f=document.getElementById('file').files[0];
+  if(!f){alert('先选一份招标文件，或点一键演示');return;}
+  const fd=new FormData();fd.append('file',f);
+  render(await (await fetch('/api/analyze',{method:'POST',body:fd})).json());
+}
+async function demo(){render(await (await fetch('/api/demo')).json());}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function render(r){
+  if(r.error){alert(r.error);return;}
+  current=r;const s=r.stats;
+  let h=`<div class="card"><h2>解读结果：${esc(r.filename)}</h2><div class="stats">
+    <div class="stat"><b>${s.lines}</b><span>解析行数</span></div>
+    <div class="stat"><b>${s.items}</b><span>响应清单</span></div>
+    <div class="stat red"><b>${s.reject}</b><span>否决级风险</span></div>
+    <div class="stat"><b>${s.timeline}</b><span>时间节点</span></div>
+    <div class="stat"><b>${s.qa}</b><span>答疑池</span></div></div>
+    <p><button onclick="exp('md')">导出 Markdown 报告</button>
+    <button class="ghost" onclick="exp('csv')">导出 CSV 清单</button></p></div>`;
+  if(r.qa.length){h+='<div class="card"><h2>答疑池（文件自身矛盾）</h2>'+
+    r.qa.map(q=>`<div class="qa"><b>${esc(q.type)}</b><br>${esc(q.detail)}<br><small>${esc(q.rule)}</small></div>`).join('')+'</div>';}
+  h+='<div class="card"><h2>响应清单</h2><table><tr><th>出处</th><th>类别</th><th>级别</th><th>条目</th></tr>'+
+    r.items.map(i=>`<tr><td>${i.loc}</td><td>${i.category}</td><td class="lv ${i.level}">${i.level}</td><td>${esc(i.text)}</td></tr>`).join('')+
+    '</table></div>';
+  document.getElementById('result').innerHTML=h;
+}
+async function exp(kind){
+  const res=await fetch('/api/export.'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(current)});
+  const blob=await res.blob();const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='铁标解读报告.'+kind;a.click();
+}
+</script></body></html>
