@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""铁标 IRONBID Agent — 招标文件解读智能体（展示版）
+"""铁标 IRONBID · 招标文件解读模块（展示版）
 
 零依赖：纯 Python 标准库。启动：python3 app.py [--port 8765]
 上传 docx/md/txt 招标文件，自动提取响应清单、否决级风险、时间节点与答疑池。
@@ -119,7 +119,7 @@ def to_markdown(r):
         out.append(f"| {i['loc']} | {i['category']} | {i['level']} | {i['text']} |")
     out += ["", "## 答疑池", ""]
     out += [f"- **{q['type']}**：{q['detail']}。处理：{q['rule']}" for q in r["qa"]] or ["- 无"]
-    out += ["", "> 本报告由铁标 IRONBID Agent 展示版生成，条目出处可回源文件核查；"
+    out += ["", "> 本报告由铁标 IRONBID 解读模块展示版生成，条目出处可回源文件核查；"
             "完整规则库与人工复核见商业版。"]
     return "\n".join(out)
 
@@ -181,5 +181,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, default=8765)
     args = ap.parse_args()
-    print(f"铁标 IRONBID Agent 已启动：http://127.0.0.1:{args.port}")
+    print(f"铁标 IRONBID 解读模块（展示版）已启动：http://127.0.0.1:{args.port}")
     ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
